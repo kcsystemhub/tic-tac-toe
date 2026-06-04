@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Крестики-нолики</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-strong: #eef3f7;
+      --text: #17202a;
+      --muted: #657386;
+      --line: #d9e2ea;
+      --x: #0f766e;
+      --o: #c2410c;
+      --win: #f8d548;
+      --focus: #2563eb;
+      --shadow: 0 18px 46px rgba(23, 32, 42, 0.14);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(15, 118, 110, 0.12), transparent 27%),
+        radial-gradient(circle at 82% 8%, rgba(194, 65, 12, 0.10), transparent 25%),
+        linear-gradient(135deg, #f5f7fb 0%, #e9eef4 100%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .game {
+      width: min(960px, 100%);
+      display: grid;
+      grid-template-columns: minmax(280px, 390px) minmax(280px, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .side,
+    .board-panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(217, 226, 234, 0.95);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .side {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .title-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 42px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .status {
+      min-height: 56px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.45;
+    }
+
+    .mark {
+      font-weight: 800;
+    }
+
+    .mark-x {
+      color: var(--x);
+    }
+
+    .mark-o {
+      color: var(--o);
+    }
+
+    .settings {
+      display: grid;
+      gap: 14px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .segment {
+      min-height: 42px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .segment[aria-pressed="true"] {
+      background: var(--panel);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(23, 32, 42, 0.10);
+    }
+
+    .score {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .score-box {
+      min-height: 76px;
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+
+    .score-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .score-value {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .button {
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .button:hover {
+      border-color: #a8b7c6;
+      box-shadow: 0 8px 18px rgba(23, 32, 42, 0.10);
+      transform: translateY(-1px);
+    }
+
+    .button.primary {
+      background: #17202a;
+      border-color: #17202a;
+      color: #ffffff;
+    }
+
+    .board-panel {
+      padding: 24px;
+      display: grid;
+      place-items: center;
+    }
+
+    .board-wrap {
+      width: min(100%, 480px);
+      aspect-ratio: 1;
+      position: relative;
+      container-type: inline-size;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #23313f;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    .cell {
+      width: 100%;
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 6px;
+      background: #f9fbfd;
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 82px;
+      font-weight: 900;
+      line-height: 1;
+      transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      background: #eef7f6;
+      box-shadow: inset 0 0 0 3px rgba(15, 118, 110, 0.22);
+      transform: scale(0.98);
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .cell.x {
+      color: var(--x);
+    }
+
+    .cell.o {
+      color: var(--o);
+    }
+
+    .cell.win {
+      background: var(--win);
+      color: #17202a;
+    }
+
+    .cell:focus-visible,
+    .button:focus-visible,
+    .segment:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 820px) {
+      body {
+        padding: 14px;
+      }
+
+      .game {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .side,
+      .board-panel {
+        padding: 16px;
+      }
+
+      .status {
+        min-height: 48px;
+        font-size: 16px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .score {
+        grid-template-columns: 1fr;
+      }
+
+      .segmented {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @container (max-width: 360px) {
+      .cell {
+        font-size: 64px;
+      }
+    }
+
+    @container (max-width: 280px) {
+      .cell {
+        font-size: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="Игра крестики-нолики">
+    <section class="side" aria-label="Панель игры">
+      <div class="title-block">
+        <h1>Крестики-нолики</h1>
+        <p class="status" id="status">Ходит <span class="mark mark-x">X</span></p>
+      </div>
+
+      <div class="settings">
+        <div>
+          <div class="label">Режим</div>
+          <div class="segmented" role="group" aria-label="Режим игры">
+            <button class="segment" type="button" data-mode="bot" aria-pressed="true">Против бота</button>
+            <button class="segment" type="button" data-mode="human" aria-pressed="false">Два игрока</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="label">Счет</div>
+          <div class="score" aria-label="Счет игры">
+            <div class="score-box">
+              <span class="score-label">X</span>
+              <span class="score-value" id="scoreX">0</span>
+            </div>
+            <div class="score-box">
+              <span class="score-label">Ничья</span>
+              <span class="score-value" id="scoreD">0</span>
+            </div>
+            <div class="score-box">
+              <span class="score-label">O</span>
+              <span class="score-value" id="scoreO">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="button primary" type="button" id="newRound">Новый раунд</button>
+        <button class="button" type="button" id="resetScore">Сброс счета</button>
+      </div>
+    </section>
+
+    <section class="board-panel" aria-label="Игровое поле">
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Поле 3 на 3">
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 1"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 2"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 3"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 4"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 5"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 6"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 7"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 8"></button>
+          <button class="cell" type="button" role="gridcell" aria-label="Клетка 9"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const cells = Array.from(document.querySelectorAll(".cell"));
+    const statusText = document.querySelector("#status");
+    const scoreX = document.querySelector("#scoreX");
+    const scoreO = document.querySelector("#scoreO");
+    const scoreD = document.querySelector("#scoreD");
+    const newRoundButton = document.querySelector("#newRound");
+    const resetScoreButton = document.querySelector("#resetScore");
+    const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+
+    const wins = [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+      [0, 4, 8],
+      [2, 4, 6]
+    ];
+
+    let board = Array(9).fill("");
+    let current = "X";
+    let mode = "bot";
+    let locked = false;
+    let botTimer = 0;
+    let roundId = 0;
+    let score = { X: 0, O: 0, D: 0 };
+
+    function render() {
+      cells.forEach((cell, index) => {
+        const value = board[index];
+        cell.textContent = value;
+        cell.className = "cell";
+        if (value) {
+          cell.classList.add(value.toLowerCase());
+        }
+        cell.disabled = locked || Boolean(value);
+        cell.setAttribute("aria-label", value ? `Клетка ${index + 1}: ${value}` : `Клетка ${index + 1}`);
+      });
+    }
+
+    function setStatus(message) {
+      statusText.innerHTML = message;
+    }
+
+    function markLabel(mark) {
+      const className = mark === "X" ? "mark-x" : "mark-o";
+      return `<span class="mark ${className}">${mark}</span>`;
+    }
+
+    function checkWinner(state = board) {
+      for (const combo of wins) {
+        const [a, b, c] = combo;
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return { winner: state[a], combo };
+        }
+      }
+
+      if (state.every(Boolean)) {
+        return { winner: "D", combo: [] };
+      }
+
+      return null;
+    }
+
+    function finishGame(result) {
+      locked = true;
+
+      if (result.winner === "D") {
+        score.D += 1;
+        setStatus("Ничья");
+      } else {
+        score[result.winner] += 1;
+        setStatus(`Победил ${markLabel(result.winner)}`);
+        result.combo.forEach((index) => cells[index].classList.add("win"));
+      }
+
+      updateScore();
+      render();
+
+      if (result.combo.length) {
+        result.combo.forEach((index) => cells[index].classList.add("win"));
+      }
+    }
+
+    function updateScore() {
+      scoreX.textContent = score.X;
+      scoreO.textContent = score.O;
+      scoreD.textContent = score.D;
+    }
+
+    function makeMove(index, mark) {
+      if (locked || board[index]) {
+        return false;
+      }
+
+      board[index] = mark;
+      render();
+
+      const result = checkWinner();
+      if (result) {
+        finishGame(result);
+        return true;
+      }
+
+      current = mark === "X" ? "O" : "X";
+      setStatus(`Ходит ${markLabel(current)}`);
+      return true;
+    }
+
+    function botMove() {
+      if (locked || mode !== "bot" || current !== "O") {
+        return;
+      }
+
+      const activeRound = roundId;
+      locked = true;
+      render();
+
+      botTimer = window.setTimeout(() => {
+        if (activeRound !== roundId || mode !== "bot" || current !== "O") {
+          return;
+        }
+
+        locked = false;
+        const index = findBestMove();
+        makeMove(index, "O");
+      }, 260);
+    }
+
+    function availableMoves(state) {
+      return state
+        .map((value, index) => value ? null : index)
+        .filter((value) => value !== null);
+    }
+
+    function findBestMove() {
+      const immediateWin = findTacticalMove("O");
+      if (immediateWin !== null) {
+        return immediateWin;
+      }
+
+      const blockWin = findTacticalMove("X");
+      if (blockWin !== null) {
+        return blockWin;
+      }
+
+      if (!board[4]) {
+        return 4;
+      }
+
+      const corners = [0, 2, 6, 8].filter((index) => !board[index]);
+      if (corners.length) {
+        return corners[Math.floor(Math.random() * corners.length)];
+      }
+
+      const moves = availableMoves(board);
+      return moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    function findTacticalMove(mark) {
+      for (const combo of wins) {
+        const marks = combo.map((index) => board[index]);
+        const emptyIndex = marks.findIndex((value) => !value);
+        const markCount = marks.filter((value) => value === mark).length;
+
+        if (markCount === 2 && emptyIndex !== -1) {
+          return combo[emptyIndex];
+        }
+      }
+
+      return null;
+    }
+
+    function startRound() {
+      window.clearTimeout(botTimer);
+      roundId += 1;
+      board = Array(9).fill("");
+      current = "X";
+      locked = false;
+      setStatus(`Ходит ${markLabel(current)}`);
+      render();
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      modeButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+      });
+      startRound();
+    }
+
+    cells.forEach((cell, index) => {
+      cell.addEventListener("click", () => {
+        if (mode === "bot" && current !== "X") {
+          return;
+        }
+
+        const moved = makeMove(index, current);
+        if (moved) {
+          botMove();
+        }
+      });
+    });
+
+    modeButtons.forEach((button) => {
+      button.addEventListener("click", () => setMode(button.dataset.mode));
+    });
+
+    newRoundButton.addEventListener("click", startRound);
+    resetScoreButton.addEventListener("click", () => {
+      score = { X: 0, O: 0, D: 0 };
+      updateScore();
+      startRound();
+    });
+
+    updateScore();
+    render();
+  </script>
+</body>
+</html>
